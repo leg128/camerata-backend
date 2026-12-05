@@ -5,12 +5,17 @@ import { env } from "../config/env";
 
 const APP_ROLE_MAP: Record<string, string[]> = {
   dashboard: ["ADMIN"],
-  vendor: ["VENDEDOR"],
-  door: ["PUERTA"],
+  vendor: ["VENDEDOR", "ADMIN"],
+  door: ["PUERTA", "ADMIN"],
 };
 
-export async function login(email: string, password: string, appType: string) {
-  const user = await prisma.user.findUnique({ where: { email } });
+export async function login(identifier: string, password: string, appType: string) {
+  // "admin" es el usuario shortcut del panel y de las apps
+  const key = identifier === "admin" ? env.seedAdminEmail : identifier;
+  // Acepta email o nombre de usuario
+  const user = await prisma.user.findFirst({
+    where: { OR: [{ email: key }, { name: key }] },
+  });
   if (!user || !user.active) throw Object.assign(new Error("Invalid credentials"), { status: 401 });
   const ok = await comparePassword(password, user.passwordHash);
   if (!ok) throw Object.assign(new Error("Invalid credentials"), { status: 401 });

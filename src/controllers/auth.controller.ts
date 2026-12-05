@@ -5,8 +5,8 @@ import { audit } from "../middleware/audit";
 import { AuthRequest } from "../middleware/auth";
 
 export async function loginHandler(req: Request, res: Response) {
-  const { email, password, appType } = req.body;
-  const result = await login(email, password, appType);
+  const { email, username, password, appType } = req.body;
+  const result = await login(username || email, password, appType);
   await audit(req as any, "LOGIN", "User", result.user.id, { appType });
   res.json(result);
 }
