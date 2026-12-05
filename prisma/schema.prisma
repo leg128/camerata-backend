@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  VENDEDOR
+  PUERTA
+}
+
+enum EventStatus {
+  ACTIVE
+  CANCELLED
+  FINISHED
+}
+
+enum SaleStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum TicketStatus {
+  VALIDO
+  USADO
+  ANULADO
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  role          Role
+  active        Boolean  @default(true)
+  deviceId      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sales         Sale[]
+  scannedTickets Ticket[] @relation("ScannedBy")
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+}
+
+model Event {
+  id          String      @id @default(uuid())
+  name        String
+  description String?
+  eventDate   DateTime
+  price       Decimal
+  imageUrl    String?
+  capacity    Int?
+  status      EventStatus @default(ACTIVE)
+  templateQrX Int?
+  templateQrY Int?
+  templateQrSize Int?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  sales       Sale[]
+  tickets     Ticket[]
+}
+
+model Sale {
+  id              String     @id @default(uuid())
+  eventId         String
+  sellerId        String
+  buyerName       String
+  buyerDni        String?
+  buyerEmail      String?
+  buyerPhone      String?
+  sector          String?
+  row             String?
+  seat            String?
+  quantity        Int        @default(1)
+  transferProofUrl String?
+  status          SaleStatus @default(CONFIRMED)
+  createdAt       DateTime   @default(now())
+
+  event           Event      @relation(fields: [eventId], references: [id])
+  seller          User       @relation(fields: [sellerId], references: [id])
+  tickets         Ticket[]
+}
+
+model Ticket {
+  id              String       @id @default(uuid())
+  saleId          String
+  eventId         String
+  code            String       @unique
+  signature       String
+  status          TicketStatus @default(VALIDO)
+  usedAt          DateTime?
+  scannedByUserId String?
+  scannedDeviceId String?
+  createdAt       DateTime     @default(now())
+
+  sale            Sale         @relation(fields: [saleId], references: [id])
+  event           Event        @relation(fields: [eventId], references: [id])
+  scannedBy       User?        @relation("ScannedBy", fields: [scannedByUserId], references: [id])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  metadata  String?  // JSON
+  ip        String?
+  userAgent String?
+  deviceId  String?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+}
