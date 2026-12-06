@@ -15,7 +15,21 @@ import filesRoutes from "./routes/files.routes";
 
 const app = express();
 app.use(helmet({ crossOriginResourcePolicy: false }));
-app.use(cors({ origin: env.corsOrigins.length ? env.corsOrigins : true, credentials: true }));
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin) return cb(null, true);
+    if (env.corsOrigins.length === 0) return cb(null, true);
+    const allowed = env.corsOrigins.some((o) => {
+      if (o.includes("*")) {
+        const re = new RegExp("^" + o.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
+        return re.test(origin);
+      }
+      return o === origin;
+    });
+    cb(null, allowed);
+  },
+  credentials: true,
+}));
 app.use(morgan("dev"));
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
