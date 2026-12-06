@@ -5,7 +5,7 @@ export const loginLimiter = rateLimit({
   max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many login attempts, try later" },
+  message: { error: "Demasiados intentos de login, intentá más tarde" },
 });
 
 export const scanLimiter = rateLimit({
@@ -13,7 +13,7 @@ export const scanLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "Too many scan attempts" },
+  message: { error: "Demasiados intentos de escaneo" },
 });
 
 export const apiLimiter = rateLimit({

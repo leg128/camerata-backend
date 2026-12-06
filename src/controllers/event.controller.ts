@@ -19,7 +19,7 @@ export async function listEvents(req: AuthRequest, res: Response) {
 
 export async function getEvent(req: Request, res: Response) {
   const ev = await prisma.event.findUnique({ where: { id: String(req.params.id) } });
-  if (!ev) return res.status(404).json({ error: "Event not found" });
+  if (!ev) return res.status(404).json({ error: "Evento no encontrado" });
   res.json(ev);
 }
 

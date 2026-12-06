@@ -21,7 +21,7 @@ export async function listUsers(req: AuthRequest, res: Response) {
 export async function createUser(req: Request, res: Response) {
   const data = req.body;
   const exists = await prisma.user.findUnique({ where: { email: data.email } });
-  if (exists) return res.status(409).json({ error: "Email already in use" });
+  if (exists) return res.status(409).json({ error: "El email ya está en uso" });
   const passwordHash = await hashPassword(data.password);
   const user = await prisma.user.create({
     data: { email: data.email, name: data.name, role: data.role, active: data.active ?? true, passwordHash },

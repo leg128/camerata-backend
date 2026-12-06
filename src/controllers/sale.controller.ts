@@ -13,16 +13,16 @@ export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSi
 
 export async function createSale(req: AuthRequest, res: Response) {
   const parsed = createSaleSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Validation error", details: parsed.error.flatten() });
+  if (!parsed.success) return res.status(400).json({ error: "Error de validación", details: parsed.error.flatten() });
 
   const data = parsed.data;
   const event = await prisma.event.findUnique({ where: { id: data.eventId } });
-  if (!event || event.status !== "ACTIVE") return res.status(400).json({ error: "Event not active" });
+  if (!event || event.status !== "ACTIVE") return res.status(400).json({ error: "Evento no activo" });
 
   // capacity check
   if (event.capacity) {
     const sold = await prisma.ticket.count({ where: { eventId: event.id } });
-    if (sold + data.quantity > event.capacity) return res.status(400).json({ error: "Not enough capacity" });
+    if (sold + data.quantity > event.capacity) return res.status(400).json({ error: "Cupo insuficiente" });
   }
 
   // proof upload
@@ -85,8 +85,8 @@ export async function getSale(req: AuthRequest, res: Response) {
     where: { id: String(req.params.id) },
     include: { event: true, seller: { select: { id: true, name: true, email: true } }, tickets: true },
   });
-  if (!sale) return res.status(404).json({ error: "Sale not found" });
-  if (req.user?.role === "VENDEDOR" && sale.sellerId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
+  if (!sale) return res.status(404).json({ error: "Venta no encontrada" });
+  if (req.user?.role === "VENDEDOR" && sale.sellerId !== req.user.id) return res.status(403).json({ error: "Acceso denegado" });
   res.json(sale);
 }
 
@@ -95,8 +95,8 @@ export async function salePdf(req: AuthRequest, res: Response) {
     where: { id: String(req.params.id) },
     include: { event: true, seller: true, tickets: true },
   });
-  if (!sale) return res.status(404).json({ error: "Sale not found" });
-  if (req.user?.role === "VENDEDOR" && sale.sellerId !== req.user.id) return res.status(403).json({ error: "Forbidden" });
+  if (!sale) return res.status(404).json({ error: "Venta no encontrada" });
+  if (req.user?.role === "VENDEDOR" && sale.sellerId !== req.user.id) return res.status(403).json({ error: "Acceso denegado" });
 
   const pdfBuffer = await generateSalePdf(sale);
   res.setHeader("Content-Type", "application/pdf");

@@ -16,13 +16,13 @@ export async function login(identifier: string, password: string, appType: strin
   const user = await prisma.user.findFirst({
     where: { OR: [{ email: key }, { name: key }] },
   });
-  if (!user || !user.active) throw Object.assign(new Error("Invalid credentials"), { status: 401 });
+  if (!user || !user.active) throw Object.assign(new Error("Credenciales inválidas"), { status: 401 });
   const ok = await comparePassword(password, user.passwordHash);
-  if (!ok) throw Object.assign(new Error("Invalid credentials"), { status: 401 });
+  if (!ok) throw Object.assign(new Error("Credenciales inválidas"), { status: 401 });
 
   const allowed = APP_ROLE_MAP[appType] || [];
   if (!allowed.includes(user.role)) {
-    throw Object.assign(new Error("Role not allowed for this app"), { status: 403 });
+    throw Object.assign(new Error("Rol no permitido para esta aplicación"), { status: 403 });
   }
 
   const payload: JwtPayload = { sub: user.id, role: user.role, email: user.email };
@@ -46,17 +46,17 @@ export async function refresh(refreshToken: string) {
   try {
     payload = verifyRefreshToken(refreshToken);
   } catch {
-    throw Object.assign(new Error("Invalid refresh token"), { status: 401 });
+    throw Object.assign(new Error("Token de actualización inválido"), { status: 401 });
   }
   const hash = sha256(refreshToken);
   const stored = await prisma.refreshToken.findUnique({ where: { tokenHash: hash } });
   if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
-    throw Object.assign(new Error("Refresh token revoked/expired"), { status: 401 });
+    throw Object.assign(new Error("Token de actualización revocado o expirado"), { status: 401 });
   }
   // rotate
   await prisma.refreshToken.update({ where: { id: stored.id }, data: { revokedAt: new Date() } });
   const user = await prisma.user.findUnique({ where: { id: payload.sub } });
-  if (!user || !user.active) throw Object.assign(new Error("User inactive"), { status: 401 });
+  if (!user || !user.active) throw Object.assign(new Error("Usuario inactivo"), { status: 401 });
   const newPayload: JwtPayload = { sub: user.id, role: user.role, email: user.email };
   const newAccess = signAccessToken(newPayload);
   const newRefresh = signRefreshToken(newPayload);

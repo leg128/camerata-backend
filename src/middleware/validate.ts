@@ -5,7 +5,7 @@ export function validate(schema: ZodSchema, source: "body" | "query" | "params" 
   return (req: Request, res: Response, next: NextFunction) => {
     const result = schema.safeParse((req as any)[source]);
     if (!result.success) {
-      return res.status(400).json({ error: "Validation error", details: result.error.flatten() });
+      return res.status(400).json({ error: "Error de validación", details: result.error.flatten() });
     }
     (req as any)[source] = result.data;
     next();
